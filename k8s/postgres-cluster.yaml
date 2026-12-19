@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pg-app
+type: kubernetes.io/basic-auth
+stringData:
+  username: events
+  password: events
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  instances: 3            # 1 primary + 2 standbys
+  storage:
+    size: 1Gi             # each instance gets its own volume
+  bootstrap:
+    initdb:
+      database: eventsdb
+      owner: events
+      secret:
+        name: pg-app

@@ -1,0 +1,47 @@
+services:
+  frontend:
+    image: konnosdi/event-frontend:1.0
+    ports:
+      - "8080:80"
+    networks: [appnet]
+    deploy:
+      replicas: 2
+
+  backend:
+    image: konnosdi/event-backend:1.0
+    networks: [appnet]
+    secrets: [db_password, jwt_secret]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/eventsdb
+    healthcheck:
+      start_period: 180s          # more time to start on a slow machine
+    deploy:
+      replicas: 3
+      update_config:
+        order: start-first        # new replica up before old one stops = no downtime
+        failure_action: rollback  # bad version? go back automatically
+
+  db:
+    image: postgres:16
+    networks: [appnet]
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    secrets: [db_password]
+    environment:
+      POSTGRES_DB: eventsdb
+      POSTGRES_USER: events
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+
+networks:
+  appnet:
+    driver: overlay
+
+volumes:
+  dbdata: {}
+
+# Demo values, so the stack deploys without any preparation.
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt

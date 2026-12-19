@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -o k8s/
+    kompose.version: 1.34.0 (cbf2835db)
+  labels:
+    io.kompose.service: backend
+  name: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      io.kompose.service: backend
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -o k8s/
+        kompose.version: 1.34.0 (cbf2835db)
+      labels:
+        io.kompose.service: backend
+    spec:
+      containers:
+        - env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://pg-rw:5432/eventsdb
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-jwt
+                  key: jwt-secret
+          image: konnosdi/event-backend:1.0
+          imagePullPolicy: Always
+          name: backend
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /api/actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 5
+      restartPolicy: Always
+
